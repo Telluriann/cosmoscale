@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Three.js Stars + Controls</title>
+    <style>
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #000;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      }
+      #loading {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: radial-gradient(
+          circle at 50% 40%,
+          rgba(30, 50, 80, 0.45),
+          rgba(0, 0, 0, 0.98) 60%
+        );
+        color: rgba(255, 255, 255, 0.9);
+        transition: opacity 450ms ease;
+        z-index: 10;
+      }
+      #loading.hidden {
+        opacity: 0;
+      }
+      #loadingCard {
+        width: min(360px, calc(100vw - 32px));
+        border-radius: 14px;
+        padding: 16px 16px 14px;
+        background: rgba(0, 0, 0, 0.35);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        backdrop-filter: blur(8px);
+      }
+      #loadingTitle {
+        font-weight: 650;
+        letter-spacing: 0.2px;
+      }
+      #loadingSub {
+        margin-top: 6px;
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.72);
+      }
+      #loadingBar {
+        margin-top: 12px;
+        height: 10px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.12);
+        overflow: hidden;
+      }
+      #loadingBar > div {
+        height: 100%;
+        width: 40%;
+        background: linear-gradient(90deg, #7bdcff, #b48bff, #7bdcff);
+        background-size: 200% 100%;
+        animation: shimmer 1.1s linear infinite;
+        border-radius: 999px;
+      }
+      #hud {
+        position: fixed;
+        left: 12px;
+        top: 12px;
+        color: rgba(255, 255, 255, 0.85);
+        background: rgba(0, 0, 0, 0.35);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        padding: 10px 12px;
+        border-radius: 10px;
+        backdrop-filter: blur(6px);
+        user-select: none;
+        pointer-events: none;
+        line-height: 1.35;
+        font-size: 13px;
+        z-index: 5;
+      }
+      #hud strong {
+        color: #fff;
+      }
+      @keyframes shimmer {
+        0% {
+          transform: translateX(-10%);
+          background-position: 0% 50%;
+        }
+        100% {
+          transform: translateX(160%);
+          background-position: 200% 50%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="loading" aria-live="polite">
+      <div id="loadingCard">
+        <div id="loadingTitle">Loading space…</div>
+        <div id="loadingSub">Initializing WebGL + stars</div>
+        <div id="loadingBar"><div></div></div>
+      </div>
+    </div>
+    <div id="hud">
+      <div><strong>Orbit</strong>: LMB drag</div>
+      <div><strong>Pan</strong>: RMB drag</div>
+      <div><strong>Zoom</strong>: wheel</div>
+    </div>
+    {% load static %}
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "{% static 'three_demo/vendor/three/build/three.module.js' %}",
+          "three/addons/": "{% static 'three_demo/vendor/three/addons/' %}"
+        }
+      }
+    </script>
+    <script>
+      (() => {
+        const loading = document.getElementById('loading');
+        const title = document.getElementById('loadingTitle');
+        const sub = document.getElementById('loadingSub');
+        const bar = document.getElementById('loadingBar');
+
+        window.__loadingError = (message, detail) => {
+          if (!loading || !title || !sub) return;
+          title.textContent = message || 'Failed to start';
+          sub.textContent =
+            detail ||
+            'Open DevTools console for details. Common cause: Three.js CDN blocked/offline.';
+          if (bar) bar.style.display = 'none';
+          loading.classList.remove('hidden');
+        };
+
+        window.addEventListener('error', (e) => {
+          if (!e) return;
+          const msg = e.message || 'Script error';
+          window.__loadingError('JavaScript error', msg);
+        });
+
+        window.addEventListener('unhandledrejection', (e) => {
+          const msg =
+            (e && e.reason && (e.reason.message || String(e.reason))) ||
+            'Promise rejected';
+          window.__loadingError('Startup error', msg);
+        });
+
+        // If we’re still on the loading screen after a few seconds, nudge the user.
+        window.setTimeout(() => {
+          if (!loading || loading.classList.contains('hidden')) return;
+          if (sub) {
+            sub.textContent =
+              'Still loading… If this never completes, check your internet / firewall. Three.js is loaded from unpkg.com.';
+          }
+        }, 4500);
+      })();
+    </script>
+    <script
+      type="module"
+      src="{% static 'three_demo/main.js' %}"
+      onerror="window.__loadingError && window.__loadingError('Failed to load main.js', 'Django static file load failed. Check /static/three_demo/main.js in the Network tab.')"
+    ></script>
+  </body>
+</html>
+
